@@ -809,7 +809,7 @@ async def get_creator_posts(creator: dict[str, Any] = Depends(valid_creator_id))
 from typing import AsyncGenerator
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx2 import AsyncClient, ASGITransport
 
 from src.main import app  # inited FastAPI app
 

@@ -799,13 +799,13 @@ async def get_creator_posts(creator: dict[str, Any] = Depends(valid_creator_id))
 ```
 ### Set tests client async from day 0
 Writing integration tests with DB will likely lead to messed up event loop errors in the future.
-Set the async test client immediately, using [httpx](https://www.python-httpx.org/) with `ASGITransport`. Don't reach for `async_asgi_testclient` — it's unmaintained.
+Set the async test client immediately, using [httpx2](https://pydantic.dev/docs/httpx2) with `ASGITransport`. Don't reach for `async_asgi_testclient` — it's unmaintained.
 
 ```python
 from typing import AsyncGenerator
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx2 import AsyncClient, ASGITransport
 
 from src.main import app  # inited FastAPI app
 

@@ -16,7 +16,7 @@ Pin to these versions or newer. Examples in this file assume them.
 | pydantic-settings| 2.4       | Lives in a separate package since Pydantic v2        |
 | SQLAlchemy       | 2.0       | Use the async API (`AsyncSession`, `async_sessionmaker`) |
 | Alembic          | 1.13      | Async-aware migrations                               |
-| httpx            | 0.27      | Use `ASGITransport` for in-process tests             |
+| httpx2           | 2.17.0    | Pydantic-maintained fork of httpx. Use `ASGITransport` for in-process tests |
 | PyJWT            | 2.9       | Use this, not the unmaintained `python-jose`         |
 | ruff             | 0.6       | Replaces black, isort, autoflake                     |
 
@@ -303,7 +303,7 @@ async def signup(data: SignupIn, bg: BackgroundTasks):
 ### Async client from day one
 ```python
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx2 import AsyncClient, ASGITransport
 
 from src.main import app
 
@@ -321,7 +321,7 @@ async def test_create_post(client: AsyncClient):
     assert resp.status_code == 201
 ```
 
-> **Don't** use `async_asgi_testclient` — it's unmaintained. The example above (httpx +
+> **Don't** use `async_asgi_testclient` — it's unmaintained. The example above (httpx2 +
 > `ASGITransport`) is the supported path.
 
 ### Override dependencies in tests
@@ -409,10 +409,10 @@ seen agents introduce.
 
 | Anti-pattern | Why it's wrong | Fix |
 |---|---|---|
-| `requests.get(...)` inside `async def` | Blocks the event loop. `requests` is sync. | Use `httpx.AsyncClient` or `await run_in_threadpool(requests.get, ...)`. |
+| `requests.get(...)` inside `async def` | Blocks the event loop. `requests` is sync. | Use `httpx2.AsyncClient` or `await run_in_threadpool(requests.get, ...)`. |
 | `time.sleep` / `open()` / sync DB driver inside `async def` | Same — blocks the loop. | Use the async equivalent (`asyncio.sleep`, `aiofiles`, async driver). |
 | `from jose import jwt` | `python-jose` is unmaintained. | `import jwt` (PyJWT). |
-| `from async_asgi_testclient import TestClient` | Unmaintained. | `httpx.AsyncClient` + `ASGITransport`. |
+| `from async_asgi_testclient import TestClient` | Unmaintained. | `httpx2.AsyncClient` + `ASGITransport`. |
 | `model_config = ConfigDict(json_encoders={...})` | Deprecated in Pydantic v2. | `@field_serializer` or `Annotated[T, PlainSerializer(...)]`. |
 | `Field(ge=18, default=None)` | Constraint contradicts the default. | Pick required or optional, not both. |
 | `def get_user(id: int = Depends(...))` (default-arg form) | Legacy; gotchas with default values. | `user: Annotated[User, Depends(...)]`. |
