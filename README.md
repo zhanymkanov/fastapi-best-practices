@@ -513,11 +513,13 @@ async def get_user_profile_by_id(
 ### FastAPI response serialization
 You might think you can return a Pydantic object that matches your route's `response_model` and skip some processing steps, but you'd be wrong.
 
-FastAPI first converts the Pydantic object to a dict using `jsonable_encoder`, then validates the data against your `response_model`, and only then serializes it to JSON.
+FastAPI validates the returned object against your `response_model` before serializing it to JSON. It does that by running Pydantic's `TypeAdapter.validate_python()` on the object your route returned; `jsonable_encoder` is only reached when the route has no `response_model` at all (no `response_model=` and no return type annotation).
 
-This means your Pydantic model object is created twice:
+This means your Pydantic model gets validated twice:
 - First, when you explicitly create it to return from your route.
 - Second, implicitly by FastAPI to validate the response data according to the response_model.
+
+The object itself is only created once: response validation runs on the very instance you returned, so `__init__` is called once. A `model_validator(mode="after")` however runs on every validation pass, which is why the log below has two lines.
 
 ```python
 from fastapi import FastAPI
