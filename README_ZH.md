@@ -521,16 +521,18 @@ async def get_user_profile_by_id(
 
 你可能认为可以返回与路由的`response_model`匹配的Pydantic对象来进行一些优化，但你错了。
 
-FastAPI首先使用其`jsonable_encoder`将该pydantic对象转换为字典，然后使用你的`response_model`验证数据，最后才将你的对象序列化为JSON。
+FastAPI会在序列化为JSON之前，用你的`response_model`校验返回的对象，具体做法是对你返回的对象执行Pydantic的`TypeAdapter.validate_python()`；只有路由完全没有`response_model`时（既没有`response_model=`，也没有返回类型注解）才会用到`jsonable_encoder`。
 
-这意味着你的Pydantic模型对象会被创建两次：
+这意味着你的Pydantic模型会被校验两次：
 
 - 第一次，当你显式创建它以从路由返回时。
-- 第二次，FastAPI隐式创建它以根据response_model验证响应数据。
+- 第二次，FastAPI隐式地按response_model再次校验响应数据。
+
+模型对象本身只会被创建一次：响应校验直接在你返回的那个实例上执行，所以`__init__`只被调用一次；而`model_validator(mode="after")`在每次校验时都会执行，因此下面的日志有两行。
 
 ```python
 from fastapi import FastAPI
-from pydantic import BaseModel, root_validator
+from pydantic import BaseModel, model_validator
 
 app = FastAPI()
 
